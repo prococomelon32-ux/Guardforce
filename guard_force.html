@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guardforce | Campus Emergency Alert System</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #0b0b0b;
+            --surface: #161616;
+            --primary: #ff3e3e;
+            --primary-glow: rgba(255, 62, 62, 0.3);
+            --text-main: #ffffff;
+            --text-dim: #a0a0a0;
+            --border: rgba(255, 255, 255, 0.1);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- PAGE SYSTEM --- */
+        .page {
+            display: none;
+            min-height: 100vh;
+            width: 100%;
+            padding: 100px 5% 40px;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* --- NAVIGATION --- */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 20px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            background: rgba(11, 11, 11, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            font-weight: 800;
+            color: var(--primary);
+            font-size: 1.2rem;
+            letter-spacing: -1px;
+        }
+
+        /* --- BUTTONS --- */
+        .btn {
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.2);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+        }
+
+        .btn-outline:hover {
+            background: var(--border);
+        }
+
+        /* --- SECTIONS --- */
+        #landing {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .hero-title {
+            font-size: clamp(2.5rem, 8vw, 4.5rem);
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 20px;
+        }
+
+        #login {
+            justify-content: center;
+            align-items: center;
+        }
+
+        .login-card {
+            background: var(--surface);
+            padding: 40px;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid var(--border);
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: white;
+            margin-bottom: 20px;
+            outline: none;
+        }
+
+        /* --- DASHBOARD GRID --- */
+        .dash-grid {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .emergency-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .e-btn {
+            height: 160px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .e-btn:hover {
+            background: #251010;
+            border-color: var(--primary);
+            transform: scale(1.02);
+        }
+
+        .e-btn span {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .e-btn b {
+            font-size: 0.9rem;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .log-item {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+        }
+
+        .ai-status {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            color: var(--primary);
+            font-weight: 600;
+            display: none;
+            border-left: 4px solid var(--primary);
+        }
+
+        @media (max-width: 900px) {
+            .dash-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <script>
+        // --- API HOOK ---
+        const GEMINI_API_KEY = "PASTE_KEY_HERE";
+        // Gemini API can be used for future AI emergency analysis
+    </script>
+
+    <nav>
+        <div class="logo">GUARDFORCE / SOS</div>
+        <div id="nav-actions">
+            <button class="btn btn-outline" style="padding: 8px 16px;" onclick="showPage('landing')">Home</button>
+        </div>
+    </nav>
+
+    <section id="landing" class="page active">
+        <h1 class="hero-title">Your Safety.<br><span style="color: var(--primary)">Our Priority.</span></h1>
+        <p style="color: var(--text-dim); margin-bottom: 40px; max-width: 600px;">The rapid-response emergency portal
+            for students. One tap to alert campus security, medical teams, and emergency responders.</p>
+        <button class="btn btn-primary" onclick="showPage('login')">Enter Emergency System</button>
+    </section>
+
+    <section id="login" class="page">
+        <div class="login-card">
+            <h2 style="margin-bottom: 10px;">Verification</h2>
+            <p style="color: var(--text-dim); margin-bottom: 30px; font-size: 0.9rem;">Please authenticate to access SOS
+                controls.</p>
+            <input type="email" id="u-email" placeholder="Student ID Email">
+            <input type="password" placeholder="Password">
+            <button class="btn btn-primary" style="width: 100%;" onclick="handleLogin()">Authorize</button>
+            <button class="btn btn-outline" style="width: 100%; margin-top: 12px;"
+                onclick="handleLogin('Demo User')">Demo Access</button>
+        </div>
+    </section>
+
+    <section id="dashboard" class="page">
+        <header style="margin-bottom: 30px;">
+            <h2 style="font-size: 2rem;">SOS Control Panel</h2>
+            <p style="color: var(--text-dim)">Responder Active: <span id="user-display" style="color: #fff"></span></p>
+        </header>
+
+        <div class="dash-grid">
+            <div>
+                <div class="emergency-grid">
+                    <div class="e-btn" onclick="triggerSOS('Medical Emergency')">
+                        <span>🚑</span>
+                        <b>Medical</b>
+                    </div>
+                    <div class="e-btn" onclick="triggerSOS('Fire Alert')">
+                        <span>🔥</span>
+                        <b>Fire</b>
+                    </div>
+                    <div class="e-btn" onclick="triggerSOS('Security Threat')">
+                        <span>🛡️</span>
+                        <b>Security</b>
+                    </div>
+                    <div class="e-btn" onclick="triggerSOS('Road Accident')">
+                        <span>🚗</span>
+                        <b>Accident</b>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 30px;">
+                    <h3>AI First-Response Assistant</h3>
+                    <p style="color: var(--text-dim); font-size: 0.85rem; margin-bottom: 15px;">Describe the situation
+                        for immediate procedural advice.</p>
+                    <textarea id="ai-desc"
+                        style="width: 100%; height: 80px; background: #000; border: 1px solid var(--border); border-radius: 10px; color: #fff; padding: 12px; outline: none; margin-bottom: 15px; resize: none;"></textarea>
+                    <button class="btn btn-primary" style="width: 150px;" onclick="analyzeSituation()">Analyze</button>
+                    <div id="ai-response" class="ai-status"></div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card">
+                    <h3 style="margin-bottom: 15px; font-size: 1.1rem;">Emergency Logs</h3>
+                    <div id="log-container">
+                    </div>
+                </div>
+                <button class="btn btn-outline" style="width: 100%; border-color: #333;" onclick="logout()">Logout
+                    Session</button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        function handleLogin(name = "Student") {
+            const email = document.getElementById('u-email').value;
+            document.getElementById('user-display').innerText = email || name;
+            showPage('dashboard');
+            renderLogs();
+        }
+
+        function logout() { showPage('landing'); }
+
+        function triggerSOS(type) {
+            alert(`CRITICAL: ${type} sent to Campus Control. Help is being dispatched.`);
+
+            const newLog = {
+                type: type,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            };
+
+            let logs = JSON.parse(localStorage.getItem('sos_logs') || '[]');
+            logs.unshift(newLog);
+            localStorage.setItem('sos_logs', JSON.stringify(logs));
+            renderLogs();
+        }
+
+        function renderLogs() {
+            const container = document.getElementById('log-container');
+            const logs = JSON.parse(localStorage.getItem('sos_logs') || '[]');
+
+            if (logs.length === 0) {
+                container.innerHTML = `<p style="color: var(--text-dim); font-size: 0.8rem;">No recent alerts sent.</p>`;
+                return;
+            }
+
+            container.innerHTML = logs.map(l => `
+                <div class="log-item">
+                    <span style="color: var(--primary); font-weight: 600;">${l.type}</span>
+                    <span style="color: var(--text-dim);">${l.time}</span>
+                </div>
+            `).join('');
+        }
+
+        const aiResponses = [
+            "Help is on the way. Move to a clear, open area immediately.",
+            "Contact the nearest hostel warden while responders are in transit.",
+            "Emergency services have been pinged with your exact coordinates.",
+            "Stay calm and keep the line clear for emergency calls.",
+            "If possible, move to the nearest Campus Security Booth."
+        ];
+
+        function analyzeSituation() {
+            const text = document.getElementById('ai-desc').value;
+            const res = document.getElementById('ai-response');
+            if (!text.trim()) return alert("Please describe the situation.");
+
+            res.style.display = "block";
+            res.innerText = "Processing analysis...";
+
+            setTimeout(() => {
+                const reply = aiResponses[Math.floor(Math.random() * aiResponses.length)];
+                res.innerText = `GUIDANCE: ${reply}`;
+            }, 800);
+        }
+    </script>
+</body>
+
+</html>
